@@ -1,0 +1,51 @@
+agents:
+  queue: "linux-small"
+
+steps:
+  - label: ":vitest: Test"
+    key: "test"
+    command: |
+      corepack enable
+      pnpm install --frozen-lockfile --store-dir .pnpm-store
+      pnpm test
+    timeout_in_minutes: 20
+    plugins:
+      - docker#v5.13.0:
+          image: "node:23.11.1-slim"
+    cache:
+      name: "node-test"
+      paths:
+        - "node_modules"
+        - ".pnpm-store"
+
+  - label: ":typescript: Build & Type Check"
+    key: "build"
+    command: |
+      corepack enable
+      pnpm install --frozen-lockfile --store-dir .pnpm-store
+      pnpm build
+    timeout_in_minutes: 20
+    plugins:
+      - docker#v5.13.0:
+          image: "node:23.11.1-slim"
+    cache:
+      name: "node-build"
+      paths:
+        - "node_modules"
+        - ".pnpm-store"
+
+  - label: ":biome: Lint & Format"
+    key: "lint"
+    command: |
+      corepack enable
+      pnpm install --frozen-lockfile --store-dir .pnpm-store
+      pnpm exec biome ci .
+    timeout_in_minutes: 15
+    plugins:
+      - docker#v5.13.0:
+          image: "node:23.11.1-slim"
+    cache:
+      name: "node-lint"
+      paths:
+        - "node_modules"
+        - ".pnpm-store"
