@@ -6,7 +6,7 @@ steps:
     key: "test"
     command: |
       corepack enable
-      pnpm install --frozen-lockfile --store-dir .pnpm-store
+      pnpm install --frozen-lockfile
       pnpm test
     timeout_in_minutes: 20
     plugins:
@@ -14,17 +14,12 @@ steps:
           image: "node:23.11.1-slim"
           environment:
             - "COREPACK_ENABLE_DOWNLOAD_PROMPT=0"
-    cache:
-      name: "node-test"
-      paths:
-        - "node_modules"
-        - ".pnpm-store"
 
   - label: ":typescript: Build & Type Check"
     key: "build"
     command: |
       corepack enable
-      pnpm install --frozen-lockfile --store-dir .pnpm-store
+      pnpm install --frozen-lockfile
       pnpm build
     timeout_in_minutes: 20
     plugins:
@@ -32,8 +27,9 @@ steps:
           image: "node:23.11.1-slim"
           environment:
             - "COREPACK_ENABLE_DOWNLOAD_PROMPT=0"
-    cache:
-      name: "node-build"
-      paths:
-        - "node_modules"
-        - ".pnpm-store"
+
+  - label: ":docker: Docker Image Build"
+    key: "docker-build"
+    command: |
+      docker buildx build --load -t express-typescript:ci-${BUILDKITE_BUILD_NUMBER} .
+    timeout_in_minutes: 25
