@@ -12,6 +12,8 @@ steps:
     plugins:
       - docker#v5.13.0:
           image: "node:23.11.1-slim"
+          environment:
+            - "COREPACK_ENABLE_DOWNLOAD_PROMPT=0"
     cache:
       name: "node-test"
       paths:
@@ -28,6 +30,8 @@ steps:
     plugins:
       - docker#v5.13.0:
           image: "node:23.11.1-slim"
+          environment:
+            - "COREPACK_ENABLE_DOWNLOAD_PROMPT=0"
     cache:
       name: "node-build"
       paths:
@@ -44,6 +48,8 @@ steps:
     plugins:
       - docker#v5.13.0:
           image: "node:23.11.1-slim"
+          environment:
+            - "COREPACK_ENABLE_DOWNLOAD_PROMPT=0"
     cache:
       name: "node-lint"
       paths:
