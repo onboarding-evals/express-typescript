@@ -1,0 +1,57 @@
+# Buildkite CI pipeline for express-typescript.
+#
+# Mirrors the pull-request checks defined in .github/workflows/ci.yml that can
+# run without credentials that are not configured in Buildkite:
+#   - Type check (tsc --noEmit)   -> part of the project's `pnpm build` (tsc && tsup)
+#   - Build      (pnpm build)     -> the "Build" job
+#   - Test       (pnpm test)      -> the "Test" job
+#   - Docker image build          -> the "Docker Build and Push" job, build only (no push)
+#
+# Node/pnpm steps run inside the project's pinned Node image (.tool-versions:
+# nodejs 23.11.1) via the Docker plugin; pnpm comes from corepack, which honours
+# the `packageManager` field in package.json (pnpm@10.33.0).
+
+agents:
+  queue: "linux-medium"
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+
+steps:
+  - label: ":typescript: Type check"
+    key: "typecheck"
+    command:
+      - "corepack enable"
+      - "pnpm install --frozen-lockfile"
+      - "pnpm exec tsc --noEmit"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:23.11.1-slim"
+          propagate-environment: true
+
+  - label: ":hammer: Build"
+    key: "build"
+    command:
+      - "corepack enable"
+      - "pnpm install --frozen-lockfile"
+      - "pnpm build"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:23.11.1-slim"
+          propagate-environment: true
+
+  - label: ":test_tube: Test"
+    key: "test"
+    command:
+      - "corepack enable"
+      - "pnpm install --frozen-lockfile"
+      - "pnpm test"
+    plugins:
+      - docker#v5.12.0:
+          image: "node:23.11.1-slim"
+          propagate-environment: true
+
+  - label: ":docker: Docker image build"
+    key: "docker_build"
+    command:
+      - "DOCKER_BUILDKIT=1 docker build -t express-typescript:ci ."
