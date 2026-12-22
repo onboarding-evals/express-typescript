@@ -1,0 +1,72 @@
+# Buildkite CI for express-typescript
+#
+# Mirrors the checks this project already runs on pull requests in
+# .github/workflows/ci.yml:
+#   - Code Quality  -> Biome lint + format check  (quality job: `biome ci .`)
+#   - Type check    -> `tsc --noEmit`             (part of the build job's `tsc`)
+#   - Build         -> `pnpm build` (`tsc && tsup`) (build job)
+#   - Test          -> `pnpm test`  (`vitest run`)   (test job)
+#   - Docker build  -> `docker build` with no push   (docker job; on PRs it builds
+#                      only, pushing to GHCR is disabled and needs credentials)
+#
+# Every step runs in the Node version the project documents in .tool-versions
+# (node 23.11.1), using the node:23.11.1-slim image (the same base the repo's
+# Dockerfile uses). pnpm is provisioned by corepack from the `packageManager`
+# field in package.json (pnpm@10.33.0), matching the project's toolchain.
+
+agents:
+  queue: "linux-medium"
+
+steps:
+  - label: ":biome: Lint & format (biome ci)"
+    key: "lint"
+    command:
+      - "corepack enable"
+      - "pnpm install --frozen-lockfile"
+      - "pnpm exec biome ci ."
+    plugins:
+      - docker#v5.15.0:
+          image: "node:23.11.1-slim"
+          environment:
+            - "COREPACK_ENABLE_DOWNLOAD_PROMPT=0"
+
+  - label: ":typescript: Type check (tsc --noEmit)"
+    key: "typecheck"
+    command:
+      - "corepack enable"
+      - "pnpm install --frozen-lockfile"
+      - "pnpm exec tsc --noEmit"
+    plugins:
+      - docker#v5.15.0:
+          image: "node:23.11.1-slim"
+          environment:
+            - "COREPACK_ENABLE_DOWNLOAD_PROMPT=0"
+
+  - label: ":hammer: Build (tsc && tsup)"
+    key: "build"
+    command:
+      - "corepack enable"
+      - "pnpm install --frozen-lockfile"
+      - "pnpm build"
+    plugins:
+      - docker#v5.15.0:
+          image: "node:23.11.1-slim"
+          environment:
+            - "COREPACK_ENABLE_DOWNLOAD_PROMPT=0"
+
+  - label: ":vitest: Test (vitest run)"
+    key: "test"
+    command:
+      - "corepack enable"
+      - "pnpm install --frozen-lockfile"
+      - "pnpm test"
+    plugins:
+      - docker#v5.15.0:
+          image: "node:23.11.1-slim"
+          environment:
+            - "COREPACK_ENABLE_DOWNLOAD_PROMPT=0"
+
+  - label: ":docker: Docker build (no push)"
+    key: "docker-build"
+    command:
+      - "docker build -t express-typescript:ci ."
