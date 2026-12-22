@@ -2,8 +2,10 @@
 #
 # Mirrors the project's existing GitHub Actions PR checks (.github/workflows/ci.yml)
 # that can run without credentials: type check, build, and the test suite.
-# Each step installs the pinned Node.js (via mise) and pnpm (via corepack) using
-# the shared .buildkite/ci.sh helper, then runs one of the project's own commands.
+#
+# Each step runs in the pinned Node.js image (node:<.tool-versions>-slim) via the
+# Docker plugin, enables pnpm with corepack, installs dependencies, and runs one of
+# the project's own commands through the shared .buildkite/ci.sh helper.
 #
 # Checks intentionally NOT run here are documented on each green build's annotation.
 
@@ -14,11 +16,26 @@ steps:
   - label: ":typescript: Type check"
     key: "typecheck"
     command: "bash .buildkite/ci.sh pnpm exec tsc --noEmit"
+    plugins:
+      - docker#v5.15.0:
+          image: "node:23.11.1-slim"
+          workdir: /app
+          propagate-environment: true
 
   - label: ":hammer: Build"
     key: "build"
     command: "bash .buildkite/ci.sh pnpm run build"
+    plugins:
+      - docker#v5.15.0:
+          image: "node:23.11.1-slim"
+          workdir: /app
+          propagate-environment: true
 
   - label: ":vitest: Test"
     key: "test"
     command: "bash .buildkite/ci.sh pnpm run test"
+    plugins:
+      - docker#v5.15.0:
+          image: "node:23.11.1-slim"
+          workdir: /app
+          propagate-environment: true
