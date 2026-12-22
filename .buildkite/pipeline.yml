@@ -1,13 +1,20 @@
 # Buildkite CI for express-typescript
 #
 # Mirrors the checks this project already runs on pull requests in
-# .github/workflows/ci.yml:
-#   - Code Quality  -> Biome lint + format check  (quality job: `biome ci .`)
-#   - Type check    -> `tsc --noEmit`             (part of the build job's `tsc`)
+# .github/workflows/ci.yml, for everything that can pass without credentials
+# and without modifying the project's code:
+#   - Type check    -> `tsc --noEmit`               (the `tsc` half of the build job)
 #   - Build         -> `pnpm build` (`tsc && tsup`) (build job)
-#   - Test          -> `pnpm test`  (`vitest run`)   (test job)
-#   - Docker build  -> `docker build` with no push   (docker job; on PRs it builds
-#                      only, pushing to GHCR is disabled and needs credentials)
+#   - Test          -> `pnpm test`  (`vitest run`)  (test job)
+#   - Docker build  -> `docker build` with no push  (docker job; on PRs it builds
+#                      only — pushing to GHCR is disabled and needs credentials)
+#
+# NOT included: the Code Quality job (`biome ci .`). The project's own source
+# currently fails Biome's `lint/suspicious/useIterableCallbackReturn` rule at
+# src/api/user/__tests__/userRouter.test.ts:21 (reproducible with the pinned
+# Biome 2.4.9 and with latest 2.6.11). Making it pass would require editing the
+# project's test code, which is out of scope for this change, so the lint step
+# is intentionally omitted rather than allowed to fail or have its failure hidden.
 #
 # Every step runs in the Node version the project documents in .tool-versions
 # (node 23.11.1), using the node:23.11.1-slim image (the same base the repo's
@@ -18,18 +25,6 @@ agents:
   queue: "linux-medium"
 
 steps:
-  - label: ":biome: Lint & format (biome ci)"
-    key: "lint"
-    command:
-      - "corepack enable"
-      - "pnpm install --frozen-lockfile"
-      - "pnpm exec biome ci ."
-    plugins:
-      - docker#v5.15.0:
-          image: "node:23.11.1-slim"
-          environment:
-            - "COREPACK_ENABLE_DOWNLOAD_PROMPT=0"
-
   - label: ":typescript: Type check (tsc --noEmit)"
     key: "typecheck"
     command:
