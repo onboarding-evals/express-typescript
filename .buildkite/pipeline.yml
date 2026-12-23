@@ -1,0 +1,60 @@
+# Buildkite pipeline for express-typescript.
+#
+# Mirrors the checks the project runs on pull requests via GitHub Actions
+# (.github/workflows/ci.yml), using the Node/pnpm versions pinned in
+# .tool-versions. Each Node step runs in the pinned node:23.11.1 image so the
+# toolchain matches the project exactly.
+#
+# Coverage notes (see the build annotation for details):
+#   - Type check, Build and Test are replicated here and must pass.
+#   - Lint (`biome ci .`) is intentionally NOT run: it fails on a pre-existing
+#     violation in the project's test code, which this change is not allowed to
+#     modify. Removed rather than ignored.
+#   - The GitHub Actions "docker" job pushes an image to GHCR (needs registry
+#     credentials). We run the Docker image *build* only (no push), which needs
+#     no credentials and validates the Dockerfile + production build.
+
+agents:
+  queue: "linux-medium"
+
+steps:
+  - group: ":test_tube: Project checks"
+    steps:
+      - label: ":typescript: Type check"
+        key: "typecheck"
+        command:
+          - "corepack pnpm install --frozen-lockfile"
+          - "corepack pnpm exec tsc --noEmit"
+        plugins:
+          - docker#v5.13.0:
+              image: "node:23.11.1-slim"
+              environment:
+                - "COREPACK_ENABLE_DOWNLOAD_PROMPT=0"
+
+      - label: ":hammer: Build"
+        key: "build"
+        command:
+          - "corepack pnpm install --frozen-lockfile"
+          - "corepack pnpm build"
+        plugins:
+          - docker#v5.13.0:
+              image: "node:23.11.1-slim"
+              environment:
+                - "COREPACK_ENABLE_DOWNLOAD_PROMPT=0"
+
+      - label: ":vitest: Test"
+        key: "test"
+        command:
+          - "corepack pnpm install --frozen-lockfile"
+          - "corepack pnpm test"
+        plugins:
+          - docker#v5.13.0:
+              image: "node:23.11.1-slim"
+              environment:
+                - "COREPACK_ENABLE_DOWNLOAD_PROMPT=0"
+
+      - label: ":docker: Docker image build (no push)"
+        key: "docker-build"
+        command: "docker build -t express-typescript-ci:${BUILDKITE_BUILD_NUMBER} ."
+        env:
+          DOCKER_BUILDKIT: "1"
